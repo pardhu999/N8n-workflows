@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>n8n Agents Frontend</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="container">
+      <header class="page-header">
+        <h1>n8n Agents Dashboard</h1>
+        <p>Configure base URL once, then trigger each workflow from here.</p>
+      </header>
+
+      <section class="panel">
+        <h2>n8n Connection</h2>
+        <label for="baseUrl">n8n Base URL</label>
+        <input
+          id="baseUrl"
+          type="url"
+          placeholder="https://your-n8n-domain/webhook"
+          autocomplete="off"
+        />
+        <small>
+          Example:
+          <code>https://example.app.n8n.cloud/webhook</code>
+        </small>
+      </section>
+
+      <section class="grid">
+        <article class="card">
+          <h3>AI Background Verification</h3>
+          <p>Upload candidate document and trigger verification flow.</p>
+          <form id="bgvForm">
+            <label for="candidateFile">Candidate File</label>
+            <input id="candidateFile" name="candidate" type="file" required />
+            <button type="submit">Run BGV Agent</button>
+          </form>
+          <pre id="bgvOutput" class="output"></pre>
+        </article>
+
+        <article class="card">
+          <h3>Project Cost Reports</h3>
+          <p>Upload source file and generate weekly report workflow.</p>
+          <form id="costForm">
+            <label for="costFile">Report Input File</label>
+            <input id="costFile" name="datas" type="file" required />
+            <button type="submit">Run Cost Agent</button>
+          </form>
+          <pre id="costOutput" class="output"></pre>
+        </article>
+
+        <article class="card">
+          <h3>Employee Birthday & Anniversary</h3>
+          <p>Upload employee sheet and trigger wishes workflow.</p>
+          <form id="birthdayForm">
+            <label for="birthdayFile">Employee Data File</label>
+            <input id="birthdayFile" name="birth" type="file" required />
+            <button type="submit">Run Birthday Agent</button>
+          </form>
+          <pre id="birthdayOutput" class="output"></pre>
+        </article>
+
+        <article class="card">
+          <h3>Fraud Detection System</h3>
+          <p>Upload transaction input file and run fraud checks.</p>
+          <form id="fraudForm">
+            <label for="fraudFile">Fraud Data File</label>
+            <input id="fraudFile" name="fraud data" type="file" required />
+            <button type="submit">Run Fraud Agent</button>
+          </form>
+          <pre id="fraudOutput" class="output"></pre>
+        </article>
+      </section>
+    </main>
+
+    <script src="./app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,622 @@
+{
+  "name": "employee birthday and aniversseries",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 7,
+              "triggerAtDay": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                0
+              ],
+              "triggerAtHour": 9,
+              "triggerAtMinute": 1
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1680,
+        620
+      ],
+      "id": "bfa59b0a-4c9c-472d-9aaf-c1ae54ef7cb4",
+      "name": "Schedule Trigger",
+      "notesInFlow": true,
+      "notes": "Repeat every day\n\nTime: 09:00"
+    },
+    {
+      "parameters": {
+        "sendTo": "dev.ai.qaid@gmail.com",
+        "subject": "🎉 Today's Celebrations",
+        "message": "= {{ $json.anniversaryWish }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -280,
+        320
+      ],
+      "id": "f4427e10-c2b6-418d-a3c6-06c577a627ed",
+      "name": "Gmail",
+      "webhookId": "d95faa59-2c7f-4704-adc1-47c56f151028",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "5fJjFEIyfPnBJVgf",
+          "name": "Gmail account 7"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "8a503482-a330-424f-b5b0-2fb3bc9b7b78",
+              "leftValue": "{{ $('Schedule Trigger').item.json['Day of week'] }}",
+              "rightValue": "Saturday",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "cf494e77-3878-4408-99d3-94a5e27c7af2",
+              "leftValue": "={$('Schedule Trigger').item.json['Day of week'] }}",
+              "rightValue": "Sunday",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "b645c941-5dc2-4621-be59-082a740c319b",
+              "leftValue": "return new Date().getDay() !== 0 && new Date().getDay() !== 6;",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -60,
+        320
+      ],
+      "id": "da173548-99cf-43b8-ad84-98b17b45b456",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1U5a1W8K-JtZyS4xinqMmOB3E0F6FncnDCyNdCNa3ubg",
+          "mode": "list",
+          "cachedResultName": "Birthday_And_WORK_Anniversary_Notification_Workflow (1)",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1U5a1W8K-JtZyS4xinqMmOB3E0F6FncnDCyNdCNa3ubg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1026098020,
+          "mode": "list",
+          "cachedResultName": "Output response",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1U5a1W8K-JtZyS4xinqMmOB3E0F6FncnDCyNdCNa3ubg/edit#gid=1026098020"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Name ",
+              "displayName": "Name ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Birthday",
+              "displayName": "Birthday",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Work Aniverssery",
+              "displayName": "Work Aniverssery",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "isBirthday",
+              "displayName": "isBirthday",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "isAnniversary",
+              "displayName": "isAnniversary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "birthdayWish",
+              "displayName": "birthdayWish",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "anniversaryWish",
+              "displayName": "anniversaryWish",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        480,
+        200
+      ],
+      "id": "7c185706-627a-49fb-a3e7-67aab725f463",
+      "name": "Google Sheets1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "j4H8rPW8oVxaepE2",
+          "name": "Google Sheets account 5"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all().map((item) => item.json);\nconst today = new Date();\n\n// Calculate Saturday and Sunday dates (i.e., last 2 days)\nconst saturday = new Date(today);\nsaturday.setDate(today.getDate() - 2);\n\nconst sunday = new Date(today);\nsunday.setDate(today.getDate() - 1);\n\n// Helper to match only MM-DD regardless of year\nconst formatMD = (date) => `${date.getMonth() + 1}-${date.getDate()}`;\n\nconst saturdayMD = formatMD(saturday);\nconst sundayMD = formatMD(sunday);\n\nconst results = [];\n\nfor (const item of items) {\n  const birthday = new Date(item.Birthday);\n  const anniversary = new Date(item[\"Work Aniverssery\"]);\n\n  if (formatMD(birthday) === saturdayMD || formatMD(birthday) === sundayMD) {\n    item.isBirthday = true;\n  }\n\n  if (\n    formatMD(anniversary) === saturdayMD ||\n    formatMD(anniversary) === sundayMD\n  ) {\n    item.isAnniversary = true;\n  }\n\n  results.push(item);\n}\n\nreturn results;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ],
+      "id": "b61182b8-198c-4d7d-ad65-2c892aca5d0e",
+      "name": "Code2",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all().map((item) => item.json);\nconst updatedItems = items.map((item) => {\n  if (item.execution && item.execution.error) {\n    // handle error\n  } else {\n    // process item\n  }\n  return item;\n});\nreturn updatedItems;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        280,
+        560
+      ],
+      "id": "30fd5335-7c67-4a39-a361-6a552ed33193",
+      "name": "Code4"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        560
+      ],
+      "id": "a1830d5b-963c-485f-be44-2294a662ae77",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "jsCode": " const day = new Date().getDay();\nif (day === 0 || day === 6) {\n  return []; // Skip if Saturday (6) or Sunday (0)\n}\nreturn items;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1120,
+        340
+      ],
+      "id": "84ceca97-f7c3-4113-b334-522dcc2a0ef4",
+      "name": "Code for skip weekends"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1U5a1W8K-JtZyS4xinqMmOB3E0F6FncnDCyNdCNa3ubg",
+          "mode": "list",
+          "cachedResultName": "Birthday_And_WORK_Anniversary_Notification_Workflow (1)",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1U5a1W8K-JtZyS4xinqMmOB3E0F6FncnDCyNdCNa3ubg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "employee birthday And work aniverseery information",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1U5a1W8K-JtZyS4xinqMmOB3E0F6FncnDCyNdCNa3ubg/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        -1400,
+        600
+      ],
+      "id": "09ca85ae-34ef-4804-9d12-cfe81e04560e",
+      "name": "feach Google Sheets for birthday and Aniverseries",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "j4H8rPW8oVxaepE2",
+          "name": "Google Sheets account 5"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst today = new Date();\nconst todayMonth = today.getMonth() + 1;\nconst todayDate = today.getDate();\n\nconst padZero = (n) => (n < 10 ? \"0\" + n : n.toString());\nconst todayMD = `${padZero(todayMonth)}-${padZero(todayDate)}`;\n\nconst results = items.map((item) => {\n  const birthday = new Date(item.json.Birthday);\n  const anniversary = new Date(item.json[\"Work Aniverssery\"]);\n\n  const birthdayMD = `${padZero(birthday.getMonth() + 1)}-${padZero(birthday.getDate())}`;\n  const anniversaryMD = `${padZero(anniversary.getMonth() + 1)}-${padZero(anniversary.getDate())}`;\n\n  const isBirthday = birthdayMD === todayMD;\n  const isAnniversary = anniversaryMD === todayMD;\n\n  return { ...item.json, isBirthday, isAnniversary };\n});\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -900,
+        340
+      ],
+      "id": "8e5d2594-94ce-4a7f-be90-d61b1fda86c1",
+      "name": "Fiter today birthdays and anniversaries",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "= {{\n'{' +\n'\"birthdayWish\": \"' + \n($json.isBirthday ? '🎂 Happy Birthday, ' + $json['Name '] + '! Wishing you a joyful year ahead!' : '') + '\",' +\n'\"anniversaryWish\": \"' + \n($json.isAnniversary ? '🎉 Happy Work Anniversary, ' + $json['Name '] + '! Thank you for being an amazing part of the team.' : '') + '\"' +\n'}'\n}}\n",
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -680,
+        340
+      ],
+      "id": "ea57a608-3677-49e1-be4f-d8d27c54de2f",
+      "name": "Generate birthdays and work Anniversaries messages"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c4db6f0d-39b4-46bb-99a5-2e83af821615",
+              "leftValue": "={{ $json.isBirthday }}",
+              "rightValue": "'true'",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "5dda91fd-7b4f-422c-9b5b-83907f41ef66",
+              "leftValue": "={{ $json.isAnniversary }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -500,
+        340
+      ],
+      "id": "7ae59da5-355e-47ed-9e88-a1c1bafe2426",
+      "name": "if state can filter table today birthday and aniversseries"
+    },
+    {
+      "parameters": {
+        "content": "                          Log failures",
+        "height": 300,
+        "width": 560,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -100,
+        480
+      ],
+      "typeVersion": 1,
+      "id": "242b9b32-a2bb-4c7e-9eae-6ec3ae5ec868",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "                  Reschedule on Mondays if Weekend",
+        "height": 300,
+        "width": 500
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -100,
+        140
+      ],
+      "typeVersion": 1,
+      "id": "e2f25232-e00d-4abf-8132-aa3a1e62ba74",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "     If Log sucess",
+        "height": 320,
+        "width": 300
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        420,
+        140
+      ],
+      "typeVersion": 1,
+      "id": "cf0a0073-55ce-49bc-a13d-6fe08c2113bd",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "birthday and aniversieries",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1720,
+        340
+      ],
+      "id": "8b12c95d-5580-4327-a244-42a682cabbd1",
+      "name": "Webhook",
+      "webhookId": "00c8cb3e-dfca-451c-b868-0c4b54ceccd4"
+    },
+    {
+      "parameters": {
+        "binaryPropertyName": "birth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        -1420,
+        360
+      ],
+      "id": "eb2e211f-2788-415c-8f0d-e819749cd4b9",
+      "name": "Extract from File"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "feach Google Sheets for birthday and Aniverseries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Code2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Code4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code4": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code for skip weekends": {
+      "main": [
+        [
+          {
+            "node": "Fiter today birthdays and anniversaries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "feach Google Sheets for birthday and Aniverseries": {
+      "main": [
+        [
+          {
+            "node": "Code for skip weekends",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fiter today birthdays and anniversaries": {
+      "main": [
+        [
+          {
+            "node": "Generate birthdays and work Anniversaries messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate birthdays and work Anniversaries messages": {
+      "main": [
+        [
+          {
+            "node": "if state can filter table today birthday and aniversseries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "if state can filter table today birthday and aniversseries": {
+      "main": [
+        [
+          {
+            "node": "Gmail",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Google Sheets1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Code for skip weekends",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "4f9a4ef0-b79d-4975-9bf1-00b349a28611",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4da3e4feddd42df58fa861bd27ff786155b680eb2d7948e126da15f5d08ab036"
+  },
+  "id": "FGIxZRZpCNpCtT2E",
+  "tags": []
+}

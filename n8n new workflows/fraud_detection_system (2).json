@@ -1,0 +1,567 @@
+{
+  "name": "fraud detection system",
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nconst updatedItems = items.map((item) => {\n  const user = item.json;\n\n  // Normalize property names to handle variations\n  const shippingAddress = user.shippingAddress || user['SHIPPING ADRES'] || '';\n  const billingAddress = user.billingAddress || user['BILLING ADRESS'] || '';\n  const email = user.email || user.EMAIL || '';\n  const ip = user.ip || user.IP || '';\n  const orderValue = typeof user.orderValue === \"number\" ? user.orderValue : Number(user.orderValue) || 0;\n\n  let level = 0;\n  const rulesTriggered = [];\n\n  // --- Rule 1: Mismatched shipping & billing addresses ---\n  if (shippingAddress && billingAddress && shippingAddress !== billingAddress) {\n    level = 1;\n    rulesTriggered.push(`Mismatched address: ${billingAddress} ≠ ${shippingAddress}`);\n  }\n\n  // --- Rule 2: Disposable or temp email domain ---\n  const disposableDomains = [\"mail-temp.com\", \"protonmail.com\", \"tempmail.com\"];\n  const emailDomain = email.split(\"@\")[1]?.toLowerCase();\n  if (emailDomain && disposableDomains.includes(emailDomain)) {\n    level = 1;\n    rulesTriggered.push(\"Disposable email domain\");\n  }\n\n  // --- Rule 3: Suspicious VPN IP (e.g., starts with 192. or known VPN range) ---\n  const cleanedIp = ip.trim();\n  if (cleanedIp.startsWith(\"192.\") || cleanedIp.startsWith(\"185.\")) {\n    level = 1;\n    rulesTriggered.push(`Suspicious IP: ${cleanedIp}`);\n  }\n\n  // --- Rule 4: High order value (e.g., > ₹10,000) ---\n  if (orderValue > 10000) {\n    level = 1;\n    rulesTriggered.push(`High order value: ₹${orderValue}`);\n  }\n\n  // --- AI Risk Score: 25 points per rule triggered ---\n  const aiRiskScore = Math.min(rulesTriggered.length * 25, 100);\n\n  // --- AI Notes ---\n  const aiNotes = rulesTriggered.length\n    ? `Flagged for: ${rulesTriggered.join(\"; \")}`\n    : \"No suspicious behavior detected.\";\n\n  // --- Risk Level Classification ---\n  let finalRiskLevel = \"Low\";\n  if (aiRiskScore >= 75) finalRiskLevel = \"High\";\n  else if (aiRiskScore >= 50) finalRiskLevel = \"Medium\";\n\n  return {\n    json: {\n      ...user,\n      shippingAddress,\n      billingAddress,\n      email,\n      ip,\n      triggeredRules: rulesTriggered,\n      aiRiskScore,\n      aiNotes,\n      finalRiskLevel\n    }\n  };\n});\n\nreturn updatedItems;\n "
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1820,
+        20
+      ],
+      "id": "2df0d850-6759-4ec4-b332-9a2194aa9403",
+      "name": "Apply Fraud Rules"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer <REDACTED_GROQ_API_KEY>"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "=  {\n  \"model\": \"llama3-70b-8192\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"You are a fraud detection assistant. Analyze transaction data and return a JSON response in this format:\\n{\\n  \\\"score\\\": 0–100,\\n  \\\"notes\\\": \\\"Reason for the score\\\"\\n}\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"Analyze this transaction:\\n\\nOrder ID: {{ $json['ORDER ID'] || $json.orderId }}\\nUser ID: {{ $json['USER ID'] || $json.userId }}\\nEmail ID: {{ $json.EMAIL || $json.email }}\\nIP Address: {{ $json.IP || $json.ip }}\\nBilling Address: {{ $json['BILLING ADRESS'] || $json.billingAddress }}\\nShipping Address: {{ $json['SHIPPING ADRES'] || $json.shippingAddress }}\\n\\nTriggered Rules: {{ $json.triggeredRules?.join(', ') || 'None' }}\\nRisk Score (AI): {{ $json.aiRiskScore }}\\nAI Notes: {{ $json.aiNotes }}\\nFinal Risk Level: {{ $json.finalRiskLevel }}\"\n    }\n  ]\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1560,
+        20
+      ],
+      "id": "c1fb54fc-5337-44d8-bc43-56161c5a3df5",
+      "name": "Send to AI Fraud Model"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e11b7522-afbd-4893-b7ba-bdd067146c5f",
+              "leftValue": "={{ $json.score }}",
+              "rightValue": 95,
+              "operator": {
+                "type": "number",
+                "operation": "lte"
+              }
+            },
+            {
+              "id": "ddc1eec6-51ae-46a0-b636-458d957b7763",
+              "leftValue": "={{ $json.score }}",
+              "rightValue": 85,
+              "operator": {
+                "type": "number",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -980,
+        20
+      ],
+      "id": "906de710-9a6c-4e0f-b32f-c5032b00e14e",
+      "name": "Alert & Escalation"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1cf5lyDensCkMzwFCI7-Yyvooz_MHQBJM3Ww5N-Eovng",
+          "mode": "list",
+          "cachedResultName": "fraud dectetion system",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1cf5lyDensCkMzwFCI7-Yyvooz_MHQBJM3Ww5N-Eovng/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2012679467,
+          "mode": "list",
+          "cachedResultName": "fraud team",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1cf5lyDensCkMzwFCI7-Yyvooz_MHQBJM3Ww5N-Eovng/edit#gid=2012679467"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ORDER ID",
+              "displayName": "ORDER ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "USER ID",
+              "displayName": "USER ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "EMAIL",
+              "displayName": "EMAIL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "IP",
+              "displayName": "IP",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "SHIPPING ADRES",
+              "displayName": "SHIPPING ADRES",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "BILLING ADRESS",
+              "displayName": "BILLING ADRESS",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ORDER value",
+              "displayName": "ORDER value",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "DEVICE",
+              "displayName": "DEVICE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "PAYMENT",
+              "displayName": "PAYMENT",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "REVIEW TEXT",
+              "displayName": "REVIEW TEXT",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "shippingAddress",
+              "displayName": "shippingAddress",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "billingAddress",
+              "displayName": "billingAddress",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ip",
+              "displayName": "ip",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "triggeredRules",
+              "displayName": "triggeredRules",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "aiRiskScore",
+              "displayName": "aiRiskScore",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "aiNotes",
+              "displayName": "aiNotes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "finalRiskLevel",
+              "displayName": "finalRiskLevel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        -640,
+        480
+      ],
+      "id": "18f03014-dfe6-434f-97fc-c763d732f37c",
+      "name": "Manual Review Panel",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "j4H8rPW8oVxaepE2",
+          "name": "Google Sheets account 5"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": " const items = $input.all();\nconst fallback = $('Apply Fraud Rules').first()?.json || {};\n\nconst results = items.map(item => {\n  const original = item.json || {};\n  const content = original.choices?.[0]?.message?.content;\n\n  // Handle missing or invalid content\n  if (typeof content !== 'string') {\n    return {\n      json: {\n        error: 'Invalid or missing content',\n        score: 0,\n        notes: 'No notes provided',\n        rawContext: original\n      }\n    };\n  }\n\n  // Extract JSON block from content\n  const jsonMatch = content.match(/\\{[\\s\\S]*?\\}/);\n  if (!jsonMatch) {\n    return {\n      json: {\n        error: 'No valid JSON block found in content',\n        score: 0,\n        notes: 'No notes provided',\n        rawContext: content\n      }\n    };\n  }\n\n  let parsed;\n  try {\n    parsed = JSON.parse(jsonMatch[0]);\n  } catch (e) {\n    return {\n      json: {\n        error: `JSON parsing error: ${e.message}`,\n        score: 0,\n        notes: 'No notes provided',\n        rawContext: content\n      }\n    };\n  }\n\n  return {\n    json: {\n      score: parsed.fraudScore ?? parsed.score ?? 0,\n      notes: parsed.notes ?? 'No notes provided',\n      rawContext: content\n    }\n  };\n});\n\nreturn results;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1280,
+        20
+      ],
+      "id": "988ba827-199b-4c16-8a9f-5215a8881418",
+      "name": "this code We can use for fraud score notes and raw content"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "=⚠️ High-Risk Transaction ⚠️  \nALERTto OPERATIONS TEAM \n{{ $json.body }} ",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "cc5b2c5f-f7f3-46c0-8db0-c3baf59b8142",
+      "name": "Alert to Operations team",
+      "webhookId": "a8ceca87-5fe0-4ea9-96e3-cec6a7b6f5a8",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "NpPlfyTLKICxiO7S",
+          "name": "Gmail account 22"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.to }}",
+        "subject": "=☠️ Fraud Alert -fraud check failure-{{ $json.subject }} ,☠️",
+        "emailType": "text",
+        "message": "=🚨 Fraud Check Failed🚨\n⚠️Fraud DETECTED \n{{ $json.body }} ",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        600,
+        480
+      ],
+      "id": "28207804-1797-47e8-9eeb-c2ca0772fe6c",
+      "name": "Email Alert to fraud/or opsNode",
+      "webhookId": "611d7c30-5ea5-4940-9f95-859283580d80",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "NpPlfyTLKICxiO7S",
+          "name": "Gmail account 22"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "binaryPropertyName": "fraud data",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        -2240,
+        20
+      ],
+      "id": "ba5f8640-1147-49bf-a1d2-f399f9044a67",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "jsCode": " const items = $input.all();\nconst fallback = items[0]?.json || {};\nconst applyFraudRules = $('Apply Fraud Rules').first()?.json || {};\n\n// Utility: Return the first valid value in order\nconst getValue = (primary, ...fallbacks) => {\n  for (const val of [primary, ...fallbacks]) {\n    if (val !== undefined && val !== null && val !== '') return val;\n  }\n  return 'N/A';\n};\n\nconst rows = items.map((item, index) => {\n  const data = item.json || {};\n\n  const score = getValue(data.score, fallback.score, applyFraudRules.score, 0);\n  const notes = getValue(data.notes, fallback.notes, applyFraudRules.notes, 'No notes provided');\n  const rawContext = getValue(data.rawContext, fallback.rawContext, applyFraudRules.rawContext, {});\n\n  return `\nTransaction #${index + 1}\n--------------------------\n🧮 Score : ${score}\n📝 Notes : ${notes}\n\n🗂️ Raw Context:\n${typeof rawContext === 'string'\n    ? rawContext\n    : JSON.stringify(rawContext, null, 2)\n  }\n`;\n});\n\nconst emailBody = `\n📋 AI Fraud Risk Summary\n\nHere are the fraud analysis results from the AI detection system:\n\n${rows.join('\\n')}\n`;\n\nreturn [\n  {\n    json: {\n      to: \"dev.ai.qaid@gmail.com\",\n      subject: \"AI Fraud Risk Summary Report\",\n      body: emailBody,\n    },\n  },\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -500,
+        40
+      ],
+      "id": "e3fff863-597a-401a-9b27-e1e5a3f32689",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "fraud3",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -2540,
+        120
+      ],
+      "id": "be55552c-e994-47e7-b193-ba3785926792",
+      "name": "Webhook",
+      "webhookId": "68e5ec10-a21b-4ab9-9950-79b3bc46910f"
+    },
+    {
+      "parameters": {
+        "jsCode": " const items = $input.all();\n\nconst rows = items.map((order, index) => {\n  const orderId = order.json['ORDER ID'] || order.json.order_id;\n  const userId = order.json['USER ID'] || order.json.user_id;\n  const email = order.json.email || order.json.EMAIL || \"unknown@domain.com\";\n  const ip = order.json.ip || \"N/A\";\n  const device = order.json.DEVICE || order.json.device || 'Unknown';\n  const payment = order.json.PAYMENT || order.json.payment || 'Unknown';\n  const value = order.json['ORDER value'] || order.json.order_value || 'N/A';\n  const shipping = order.json.shippingAddress || order.json['SHIPPING ADRES'] || 'N/A';\n  const billing = order.json.billingAddress || order.json['BILLING ADRESS'] || 'N/A';\n  const review = order.json['REVIEW TEXT'] || 'No review';\n  const rules = Array.isArray(order.json.triggeredRules) ? order.json.triggeredRules.join(', ') : 'None';\n  const score = order.json.aiRiskScore ?? 'N/A';\n  const notes = order.json.aiNotes || 'No AI notes';\n  const riskLevel = order.json.finalRiskLevel || 'Unknown';\n\n  return `\nTransaction #${index + 1}\n--------------------------\n🆔 Order ID        : ${orderId}\n🙍‍♂️ User ID         : ${userId}\n📧 Email           : ${email}\n🌐 IP              : ${ip}\n📱 Device          : ${device}\n💳 Payment         : ${payment}\n💰 Order Value     : ₹${value}\n🏠 Shipping Addr   : ${shipping}\n🏢 Billing Addr    : ${billing}\n📝 Review Text     : ${review}\n🚨 Triggered Rules : ${rules}\n📊 Risk Score      : ${score}\n🧠 AI Notes        : ${notes}\n⚠️ Final Risk      : ${riskLevel}\n`;\n});\n\nconst body = `\n📋 Consolidated Fraud Risk Analysis Report\n\nBelow are fraud analysis results for all recent transactions:\n\n${rows.join('\\n')}\n`.trim();\n\nreturn [\n  {\n    json: {\n      to: \"dev.ai.qaid@gmail.com\",\n      subject: \"🚨 Fraud Risk Summary Report – All Users\",\n      body: body\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -300,
+        460
+      ],
+      "id": "39e208ea-defd-44b0-a3aa-18504dead38a",
+      "name": "Code1"
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.3,
+      "position": [
+        -460,
+        340
+      ],
+      "id": "12abe03e-01e2-413c-b968-31b140328aba",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Apply Fraud Rules": {
+      "main": [
+        [
+          {
+            "node": "Send to AI Fraud Model",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Manual Review Panel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send to AI Fraud Model": {
+      "main": [
+        [
+          {
+            "node": "this code We can use for fraud score notes and raw content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert & Escalation": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Review Panel": {
+      "main": [
+        [
+          {
+            "node": "Code1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "this code We can use for fraud score notes and raw content": {
+      "main": [
+        [
+          {
+            "node": "Alert & Escalation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Apply Fraud Rules",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Alert to Operations team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code1": {
+      "main": [
+        [
+          {
+            "node": "Email Alert to fraud/or opsNode",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "2a60e961-2538-436a-a8c3-05f97a470f4e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4da3e4feddd42df58fa861bd27ff786155b680eb2d7948e126da15f5d08ab036"
+  },
+  "id": "gcO1n2RmbQZx8C1S",
+  "tags": []
+}
